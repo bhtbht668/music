@@ -1,10 +1,10 @@
 interface Env { DB:D1Database; UPLOADS?:R2Bucket; CHAT_ROOM:DurableObjectNamespace; ASSETS:Fetcher; APP_NAME:string; }
-type Ctx={user:{id:string;username:string;displayName:string;isAdmin:number;isBanned:number}|null};
+type Ctx={user:{id:string;username:string;displayName:string;isAdmin:number;isBanned:number;isDeleted:number}|null};
 const json=(data:unknown,status=200)=>new Response(JSON.stringify(data),{status,headers:{'content-type':'application/json; charset=utf-8','cache-control':'no-store'}});
 const err=(message:string,status=400)=>json({error:message},status);
 const uid=()=>crypto.randomUUID();
 const enc=(b:ArrayBuffer)=>Array.from(new Uint8Array(b)).map(x=>x.toString(16).padStart(2,'0')).join('');
-async function hashPassword(p:string,salt?:Uint8Array){const s=salt||crypto.getRandomValues(new Uint8Array(16));const key=await crypto.subtle.importKey('raw',new TextEncoder().encode(p),'PBKDF2',false,['deriveBits']);const bits=await crypto.subtle.deriveBits({name:'PBKDF2',salt:s,iterations:210000,hash:'SHA-256'},key,256);return `${enc(s.buffer)}:${enc(bits)}`;}
+async function hashPassword(p:string,salt?:Uint8Array){const s=salt?new Uint8Array(salt):crypto.getRandomValues(new Uint8Array(16));const key=await crypto.subtle.importKey('raw',new TextEncoder().encode(p),'PBKDF2',false,['deriveBits']);const bits=await crypto.subtle.deriveBits({name:'PBKDF2',salt:s.buffer as ArrayBuffer,iterations:210000,hash:'SHA-256'},key,256);return `${enc(s.buffer as ArrayBuffer)}:${enc(bits)}`;}
 async function verifyPassword(p:string,stored:string){const [saltHex,want]=stored.split(':');const salt=new Uint8Array(saltHex.match(/.{2}/g)!.map(x=>parseInt(x,16)));return (await hashPassword(p,salt)).split(':')[1]===want;}
 async function digest(s:string){return enc(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s)));}
 function cookie(name:string,value:string,maxAge:number){return `${name}=${value}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${maxAge}`;}
